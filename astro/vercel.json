@@ -1,7 +1,7 @@
 {
-  "buildCommand": "cd astro && npm ci && npm run build",
-  "outputDirectory": "astro/dist",
-  "installCommand": "cd astro && npm ci",
+  "installCommand": "npm ci",
+  "buildCommand": "npm run build",
+  "outputDirectory": "dist",
   "headers": [
     {
       "source": "/(.*)",
