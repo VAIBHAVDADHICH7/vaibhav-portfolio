@@ -1,215 +1,229 @@
-import React, { useState, useEffect } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import React, { lazy, useCallback, useEffect, useRef, useState } from 'react';
+import {
+  AnimatePresence,
+  motion,
+  useMotionValue,
+  useScroll,
+  useSpring,
+  useTransform
+} from 'framer-motion';
+import {
+  CERTIFICATIONS,
+  COMPETENCIES,
+  EXPERIENCE,
+  ME,
+  PROCESS_STEPS,
+  PROJECTS
+} from '../data/portfolio.js';
+import { Icon } from './Icons.jsx';
+import CanvasWrapper from './three/CanvasWrapper.jsx';
+import ProjectCard3D from './ProjectCard3D.jsx';
+import ProjectModal from './ProjectModal.jsx';
+import TechStack3D from './TechStack3D.jsx';
+import CommandPalette from './CommandPalette.jsx';
+import FuturisticNav from './FuturisticNav.jsx';
 
-const ICONS = {
-  Terminal: <><polyline points="4 17 10 11 4 5"/><line x1="12" x2="20" y1="19" y2="19"/></>,
-  ArrowUpRight: <><path d="M7 7h10v10"/><path d="M7 17 17 7"/></>,
-  Figma: <><path d="M5 5.5A3.5 3.5 0 0 1 8.5 2H12v7H8.5A3.5 3.5 0 0 1 5 5.5z"/><path d="M12 2h3.5a3.5 3.5 0 1 1 0 7H12V2z"/><path d="M12 12.5a3.5 3.5 0 1 1 7 0 3.5 3.5 0 1 1-7 0z"/><path d="M5 19.5A3.5 3.5 0 0 1 8.5 16H12v3.5a3.5 3.5 0 1 1-7 0z"/><path d="M5 12.5A3.5 3.5 0 0 1 8.5 9H12v7H8.5A3.5 3.5 0 0 1 5 12.5z"/></>,
-  Code2: <><path d="m18 16 4-4-4-4"/><path d="m6 8-4 4 4 4"/><path d="m14.5 4-5 16"/></>,
-  BrainCircuit: <><path d="M12 5v14"/><path d="M19 12h-7"/><path d="M5 12h7"/><path d="M16 16v-4"/><path d="M8 8v4"/><circle cx="12" cy="5" r="2"/><circle cx="19" cy="12" r="2"/><circle cx="5" cy="12" r="2"/><circle cx="16" cy="16" r="2"/><circle cx="8" cy="8" r="2"/></>,
-  Binary: <><rect x="14" y="14" width="4" height="6" rx="2"/><rect x="6" y="4" width="4" height="6" rx="2"/><path d="M6 20h4"/><path d="M14 4h4"/><path d="M6 14h2v6"/><path d="M14 4h2v6"/></>,
-  Database: <><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></>,
-  PenTool: <><path d="m12 19 7-7 3 3-7 7-3-3z"/><path d="m18 13-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"/><path d="m2 2 7.586 7.586"/><circle cx="11" cy="11" r="2"/></>,
-  Briefcase: <><rect width="20" height="14" x="2" y="7" rx="2" ry="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></>,
-  GraduationCap: <><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></>,
-  Command: <><path d="M15 6v12a3 3 0 1 0 3-3H6a3 3 0 1 0 3 3V6a3 3 0 1 0-3 3h12a3 3 0 1 0-3-3"/></>,
-  Linkedin: <><path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z"/><rect width="4" height="12" x="2" y="9"/><circle cx="4" cy="4" r="2"/></>,
-  Github: <><path d="M15 22v-4a4.8 4.8 0 0 0-1-3.2c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4"/><path d="M9 18c-4.51 2-5-2-7-2"/></>,
-  Mail: <><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></>,
-  Zap: <><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></>,
-  ShieldCheck: <><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10"/><path d="m9 12 2 2 4-4"/></>,
-  Activity: <><polyline points="22 12 18 12 15 21 9 3 6 12 2 12" /></>,
-  Instagram: <><rect width="20" height="20" x="2" y="2" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" x2="17.51" y1="6.5" y2="6.5"/></>
-};
+const HeroScene = lazy(() => import('./three/HeroScene.jsx'));
+const CompetencyScene = lazy(() => import('./three/CompetencyScene.jsx'));
 
-const Icon = ({ name, size = 24, className = "" }) => (
-  <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
-    {ICONS[name]}
-  </svg>
-);
-
-const ME = {
-  name: "Vaibhav Dadhich",
-  title: "UI/UX Designer & Web Developer",
-  tagline1: "Merging Technology.",
-
-  tagline2: "Innovating Sustainability.",
-  bio: "A passionate tech enthusiast and visionary entrepreneur driven to build scalable, future-ready solutions that merge technology, sustainability, and innovation. Currently running The Green Balance while pursuing my B.Tech CSE.",
-  email: "vaibhavdadhich061@gmail.com",
-  resumeLink: "#",
-  socials: {
-    linkedin: "https://www.linkedin.com/in/vaibhav-dadhich/",
-    github: "https://github.com/VAIBHAVDADHICH7",
-    instagram: "https://www.instagram.com/vaibhavdadhich011/"
-  },
-  resumeLink: "https://www.linkedin.com/in/vaibhav-dadhich/"
-};
-
-const PROJECTS = [
-  { id: 1, title: "The Green Balance", category: "Sustainability Platform", description: "A content platform focused on environmental awareness and sustainability, combining storytelling with actionable tech to inspire change.", tags: ["Web Development", "SEO Optimization", "Content Strategy"], size: "large", link: "mailto:vaibhavdadhich061@gmail.com?subject=Green Balance Inquiry" },
-
-  { id: 2, title: "Addon Next Gen", category: "UI/UX Design", description: "Leading the design system architecture and user experience for enterprise solutions, bridging the gap between design and frontend engineering.", tags: ["UI/UX", "Figma", "Design Systems"], size: "small", link: "#" },
-  { id: 3, title: "SOC Dashboard", category: "Cybersecurity UX", description: "Leveraging my Certified SOC Analyst knowledge to design intuitive security operation center interfaces for rapid threat detection.", tags: ["Cybersecurity", "Dashboard UI", "React"], size: "small", link: "#" },
-  { id: 4, title: "Eco-Tech Ecosystem", category: "System Architecture", description: "Conceptual multimillion-dollar ecosystem blueprint aimed at empowering individuals and scaling innovative digital solutions for global impact.", tags: ["System Design", "Entrepreneurship", "GreenTech"], size: "medium", link: "#" }
-];
-
-const EXPERIENCE = [
-  { id: 1, role: "UI/UX Designer", company: "Addon Next Gen Pvt Ltd", duration: "Dec 2025 - Present", type: "work", description: "Designing scalable UI systems, creative branding, and collaborating on front-end development to deliver seamless digital experiences in Jaipur." },
-  { id: 2, role: "Founder & Creator", company: "The Green Balance", duration: "2023 - Present", type: "work", description: "Running a content platform focused on environmental awareness. Handling digital product strategy, custom template development, and SEO." },
-  { id: 3, role: "B.Tech Computer Science", company: "Rajasthan Technical University", duration: "Aug 2023 - Oct 2027", type: "edu", description: "Specializing in software engineering. Active in learning AI, cybersecurity (SOC Analyst), and web development technologies." }
-];
-
-const TECH_STACK = [
-  "Figma", "HTML5", "CSS3", "JavaScript", "Python", "React", "Tailwind CSS", "SEO", "Dreamweaver", "UI/UX Systems", "Blogger Templates"
-];
-
-const PROCESS_STEPS = [
-  { id: "01", title: "Discovery & Logic", description: "Mapping out system architecture, user flows, and technical constraints before a single pixel is drawn.", icon: "Database" },
-  { id: "02", title: "Wireframing & UX", description: "Creating low-fidelity structural blueprints to ensure cognitive ease and frictionless navigation.", icon: "PenTool" },
-  { id: "03", title: "High-Fidelity UI", description: "Applying the visual design system, typography hierarchy, and interaction models in Figma.", icon: "Figma" },
-  { id: "04", title: "Code Integration", description: "Translating the design into pixel-perfect, responsive, and animated React/Next.js components.", icon: "Code2" }
-];
-
-// ==========================================
-// 🔧 UI COMPONENTS & SECTIONS
-// ==========================================
+const PARTICLES = Array.from({ length: 16 }, (_, i) => {
+  const s1 = Math.sin((i + 1) * 12.9898) * 43758.5453;
+  const s2 = Math.sin((i + 1) * 78.233) * 43758.5453;
+  const s3 = Math.sin((i + 1) * 39.425) * 43758.5453;
+  const frac = (n) => Number((n - Math.floor(n)).toFixed(4));
+  return {
+    id: i,
+    left: `${(frac(s1) * 100).toFixed(2)}%`,
+    top: `${(frac(s2) * 100).toFixed(2)}%`,
+    duration: 18 + frac(s3) * 12,
+    delay: frac(s1 + s2) * 5
+  };
+});
 
 const CustomCursor = () => {
-  const [mousePos, setMousePos] = useState({ x: 0, y: 0 });
+  const cursorX = useMotionValue(-100);
+  const cursorY = useMotionValue(-100);
+  const smoothX = useSpring(cursorX, { damping: 35, stiffness: 450, mass: 0.4 });
+  const smoothY = useSpring(cursorY, { damping: 35, stiffness: 450, mass: 0.4 });
   const [isHovering, setIsHovering] = useState(false);
-  
+  const [enabled, setEnabled] = useState(false);
+
   useEffect(() => {
-    if (window.matchMedia("(pointer: coarse)").matches) return;
-    const handleMove = (e) => setMousePos({ x: e.clientX, y: e.clientY });
-    const handleOver = (e) => {
-      if (e.target.tagName === 'BUTTON' || e.target.tagName === 'A' || e.target.closest('button') || e.target.closest('a')) {
-        setIsHovering(true);
-      } else {
-        setIsHovering(false);
-      }
+    if (window.matchMedia('(pointer: coarse)').matches) return;
+    setEnabled(true);
+
+    const handleMove = (e) => {
+      cursorX.set(e.clientX);
+      cursorY.set(e.clientY);
     };
-    window.addEventListener('mousemove', handleMove);
-    window.addEventListener('mouseover', handleOver);
+    const handleOver = (e) => {
+      const interactive = e.target.closest('button, a, [role="button"], input');
+      setIsHovering(Boolean(interactive));
+    };
+
+    window.addEventListener('pointermove', handleMove, { passive: true });
+    window.addEventListener('mouseover', handleOver, { passive: true });
     return () => {
-      window.removeEventListener('mousemove', handleMove);
+      window.removeEventListener('pointermove', handleMove);
       window.removeEventListener('mouseover', handleOver);
     };
-  }, []);
+  }, [cursorX, cursorY]);
+
+  if (!enabled) return null;
 
   return (
-    <motion.div 
+    <motion.div
       className="fixed top-0 left-0 pointer-events-none z-[9999] hidden lg:block"
-      animate={{ x: mousePos.x, y: mousePos.y }}
-      transition={{ type: 'spring', damping: 40, stiffness: 400, mass: 0.5 }}
+      style={{ x: smoothX, y: smoothY }}
     >
-      <div className="relative -translate-x-1/2 -translate-y-1/2">
-        <motion.div 
-          animate={{ 
-            scale: isHovering ? 1.8 : 1, 
-            opacity: isHovering ? 0.4 : 0.8,
-            backgroundColor: isHovering ? '#818cf8' : 'transparent'
-          }}
-          className="absolute w-8 h-8 border-2 border-indigo-400 rounded-full transition-colors duration-300 shadow-[0_0_15px_rgba(99,102,241,0.5)]" 
-        />
-        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-1.5 h-1.5 bg-white rounded-full shadow-[0_0_10px_rgba(255,255,255,1)]" />
+      <div className="relative">
+        <div className="-translate-x-1/2 -translate-y-1/2">
+          <motion.div
+            animate={{
+              scale: isHovering ? 1.75 : 1,
+              opacity: isHovering ? 0.55 : 0.85,
+              backgroundColor: isHovering
+                ? 'rgba(129, 140, 248, 0.22)'
+                : 'rgba(129, 140, 248, 0)'
+            }}
+            transition={{ duration: 0.2 }}
+            className="w-8 h-8 border-2 border-indigo-400 rounded-full shadow-[0_0_15px_rgba(99,102,241,0.5)]"
+          />
+        </div>
+        <div className="absolute top-0 left-0 -translate-x-1/2 -translate-y-1/2 w-1.5 h-1.5 bg-white rounded-full shadow-[0_0_10px_rgba(255,255,255,1)]" />
       </div>
     </motion.div>
   );
 };
 
-const ImageStyleNav = () => {
-  return (
-    <div className="fixed top-8 left-0 w-full z-50 px-4 md:px-8 flex justify-center pointer-events-none">
-      <motion.div 
-        initial={{ y: -50, opacity: 0 }}
-        animate={{ y: 0, opacity: 1 }}
-        transition={{ duration: 0.8, ease: "easeOut" }}
-        className="hidden xl:flex items-center w-full max-w-7xl h-[64px] bg-[#0A0A0B]/90 backdrop-blur-xl border border-white/10 rounded-full relative pointer-events-auto shadow-[0_20px_40px_rgba(0,0,0,0.5)]"
-      >
-        <div className="flex-1 flex items-center justify-between pl-8 pr-16 relative h-full">
-           <a href="#about" aria-label="Go to About section" className="font-mono text-[11px] tracking-[0.15em] text-zinc-300 hover:text-white uppercase transition-colors">ABOUT VAIBHAV</a>
-           <a href="#experience" aria-label="Go to Experience Timeline section" className="font-mono text-[11px] tracking-[0.15em] text-zinc-300 hover:text-white uppercase transition-colors">TIMELINE</a>
-           <a href="#work" aria-label="Go to Project Archive section" className="font-mono text-[11px] tracking-[0.15em] text-zinc-300 hover:text-white uppercase transition-colors">ARCHIVE</a>
-           <div className="absolute right-0 top-1/2 -translate-y-1/2 w-8 h-[1px] bg-white/20"></div>
-        </div>
+const MagneticLink = ({ children, className = '', ...props }) => {
+  const ref = useRef(null);
+  const mx = useMotionValue(0);
+  const my = useMotionValue(0);
+  const sx = useSpring(mx, { stiffness: 250, damping: 18 });
+  const sy = useSpring(my, { stiffness: 250, damping: 18 });
 
-        <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[86px] h-[86px] bg-[#f8f9fa] rounded-full flex items-center justify-center border-[8px] border-[#0A0A0B] shadow-[0_0_20px_rgba(79,70,229,0.3)] z-10 cursor-pointer hover:scale-105 hover:shadow-[0_0_30px_rgba(79,70,229,0.6)] transition-all duration-300 group">
-           <Icon name="Terminal" size={32} className="text-black group-hover:text-indigo-600 transition-colors" />
-        </div>
+  const handleMove = (e) => {
+    if (typeof window !== 'undefined' && window.matchMedia?.('(pointer: coarse)').matches) return;
+    const rect = ref.current?.getBoundingClientRect();
+    if (!rect) return;
+    const dx = e.clientX - (rect.left + rect.width / 2);
+    const dy = e.clientY - (rect.top + rect.height / 2);
+    mx.set(dx * 0.22);
+    my.set(dy * 0.22);
+  };
 
-        <div className="flex-1 flex items-center justify-between pr-3 pl-16 relative h-full">
-           <div className="absolute left-0 top-1/2 -translate-y-1/2 w-8 h-[1px] bg-white/20"></div>
-           <a href="#services" aria-label="Go to Skills section" className="font-mono text-[11px] tracking-[0.15em] text-zinc-300 hover:text-white uppercase transition-colors">SKILLS</a>
-           <a href="#process" aria-label="Go to Process section" className="font-mono text-[11px] tracking-[0.15em] text-zinc-300 hover:text-white uppercase transition-colors">PROCESS</a>
-           <a href="#contact" aria-label="Go to Contact section" className="font-mono text-[11px] tracking-[0.15em] text-zinc-300 hover:text-white uppercase transition-colors">CONTACT</a>
-           <a href={ME.resumeLink} aria-label="View and download resume" className="ml-4 px-6 py-3 rounded-full bg-white/5 border border-white/10 hover:border-indigo-500 hover:bg-indigo-500/20 text-white font-mono text-[11px] tracking-[0.15em] transition-all uppercase whitespace-nowrap shadow-inner">
-             ACCESS RESUME
-           </a>
-        </div>
-      </motion.div>
-
-      <motion.div 
-        initial={{ y: -50, opacity: 0 }}
-        animate={{ y: 0, opacity: 1 }}
-        className="xl:hidden flex items-center justify-between w-full h-[60px] bg-[#0A0A0B]/95 backdrop-blur-xl border border-white/10 rounded-full px-4 pointer-events-auto shadow-2xl"
-      >
-         <div className="w-10 h-10 bg-white rounded-full flex items-center justify-center border-2 border-black">
-           <Icon name="Terminal" size={18} className="text-black" />
-         </div>
-         <a href={ME.resumeLink} aria-label="View and download resume" className="px-5 py-2.5 rounded-full bg-white/5 border border-white/10 text-white font-mono text-[10px] tracking-widest uppercase active:bg-white/10 transition-colors">
-           Access Resume
-         </a>
-      </motion.div>
-    </div>
-  );
-}
-
-const PremiumBackground = () => {
-  const particles = Array.from({ length: 12 }).map((_, i) => ({
-    id: i,
-    left: `${Math.random() * 100}%`,
-    top: `${Math.random() * 100}%`,
-    duration: Math.random() * 10 + 20,
-    delay: Math.random() * 5,
-  }));
+  const reset = () => {
+    mx.set(0);
+    my.set(0);
+  };
 
   return (
-    <div className="fixed inset-0 z-[-1] bg-[#030303] pointer-events-none overflow-hidden">
-      {particles.map((p) => (
-        <motion.div
-          key={p.id}
-          className="absolute w-1 h-1 bg-indigo-500/40 rounded-full shadow-[0_0_8px_rgba(99,102,241,0.8)] will-change-transform"
-          style={{ left: p.left, top: p.top }}
-          animate={{ y: [0, -150], opacity: [0, 1, 0], scale: [0.5, 1.2, 0.5] }}
-          transition={{ duration: p.duration, repeat: Infinity, delay: p.delay, ease: "linear" }}
-        />
-      ))}
-
-      <motion.div 
-        animate={{ x: ["-10%", "10%", "-10%"], y: ["-10%", "10%", "-10%"], scale: [1, 1.2, 1], opacity: [0.3, 0.5, 0.3] }}
-        transition={{ duration: 15, repeat: Infinity, ease: "easeInOut" }}
-        className="absolute top-[-10%] left-1/4 w-[800px] h-[600px] bg-indigo-600/20 blur-[150px] rounded-full will-change-transform" 
-      />
-      <motion.div 
-        animate={{ x: ["10%", "-10%", "10%"], y: ["10%", "-10%", "10%"], scale: [1, 1.3, 1], opacity: [0.2, 0.4, 0.2] }}
-        transition={{ duration: 20, repeat: Infinity, ease: "easeInOut" }}
-        className="absolute bottom-[-10%] right-1/4 w-[600px] h-[600px] bg-cyan-600/15 blur-[150px] rounded-full will-change-transform" 
-      />
-      
-      <div className="absolute inset-0 opacity-[0.04]" style={{ backgroundImage: `linear-gradient(#ffffff 1px, transparent 1px), linear-gradient(90deg, #ffffff 1px, transparent 1px)`, backgroundSize: '32px 32px' }} />
-    </div>
+    <motion.a
+      ref={ref}
+      style={{ x: sx, y: sy }}
+      onMouseMove={handleMove}
+      onMouseLeave={reset}
+      whileTap={{ scale: 0.96 }}
+      className={className}
+      {...props}
+    >
+      {children}
+    </motion.a>
   );
 };
 
-const Hero = () => {
+const PremiumBackground = () => (
+  <div className="fixed inset-0 z-[-1] bg-[#030303] pointer-events-none overflow-hidden">
+    {PARTICLES.map((p) => (
+      <motion.div
+        key={p.id}
+        className="absolute w-1 h-1 bg-indigo-500/40 rounded-full shadow-[0_0_8px_rgba(99,102,241,0.8)] will-change-transform"
+        style={{ left: p.left, top: p.top }}
+        animate={{ y: [0, -150], opacity: [0, 0.9, 0], scale: [0.5, 1.2, 0.5] }}
+        transition={{ duration: p.duration, repeat: Infinity, delay: p.delay, ease: 'linear' }}
+      />
+    ))}
+
+    <motion.div
+      animate={{
+        x: ['-8%', '8%', '-8%'],
+        y: ['-8%', '8%', '-8%'],
+        scale: [1, 1.15, 1],
+        opacity: [0.25, 0.42, 0.25]
+      }}
+      transition={{ duration: 18, repeat: Infinity, ease: 'easeInOut' }}
+      className="absolute top-[-10%] left-1/4 w-[760px] h-[560px] bg-indigo-600/20 blur-[150px] rounded-full will-change-transform"
+    />
+    <motion.div
+      animate={{
+        x: ['8%', '-8%', '8%'],
+        y: ['8%', '-8%', '8%'],
+        scale: [1, 1.2, 1],
+        opacity: [0.18, 0.35, 0.18]
+      }}
+      transition={{ duration: 22, repeat: Infinity, ease: 'easeInOut' }}
+      className="absolute bottom-[-10%] right-1/4 w-[600px] h-[600px] bg-cyan-600/15 blur-[150px] rounded-full will-change-transform"
+    />
+
+    <div
+      className="absolute inset-0 opacity-[0.035]"
+      style={{
+        backgroundImage:
+          'linear-gradient(#ffffff 1px, transparent 1px), linear-gradient(90deg, #ffffff 1px, transparent 1px)',
+        backgroundSize: '36px 36px'
+      }}
+    />
+  </div>
+);
+
+const HeroFallback = () => (
+  <div className="w-full h-full flex items-center justify-center pointer-events-none">
+    <div className="relative w-72 h-72 sm:w-96 sm:h-96 rounded-full border border-indigo-500/20 flex items-center justify-center">
+      <div className="w-48 h-48 sm:w-64 sm:h-64 rounded-full bg-gradient-to-tr from-indigo-500/20 via-cyan-500/10 to-emerald-500/15 blur-2xl" />
+    </div>
+  </div>
+);
+
+const Hero = ({ quality, onOpenPalette }) => {
+  const [pulseSignal, setPulseSignal] = useState(0);
+
   return (
-    <section id="about" className="relative min-h-screen flex items-center justify-center pt-20 px-6">
-      <div className="max-w-4xl mx-auto text-center relative z-10">
+    <section
+      id="about"
+      onClick={() => setPulseSignal((n) => n + 1)}
+      className="relative min-h-screen flex items-center justify-center pt-28 pb-12 px-6 overflow-hidden"
+    >
+      {/* Real-time WebGL 3D Core */}
+      <CanvasWrapper
+        eager
+        fallback={<HeroFallback />}
+        className="absolute inset-0 z-0 opacity-90"
+      >
+        {({ isVisible }) => (
+          <HeroScene isVisible={isVisible} quality={quality} pulseSignal={pulseSignal} />
+        )}
+      </CanvasWrapper>
+
+      {/* Subtle readability vignette behind hero typography */}
+      <div
+        className="pointer-events-none absolute inset-0 z-[1]"
+        style={{
+          background:
+            'radial-gradient(circle at center, rgba(3,3,5,0.68) 0%, rgba(3,3,5,0.28) 45%, transparent 75%)'
+        }}
+      />
+
+      <div className="max-w-4xl mx-auto text-center relative z-10 pointer-events-none">
         <motion.div
-          initial={{ opacity: 0, scale: 0.8 }}
-          animate={{ opacity: 1, scale: 1, y: [0, -8, 0] }}
-          transition={{ opacity: { duration: 0.5 }, scale: { duration: 0.5 }, y: { duration: 4, repeat: Infinity, ease: "easeInOut" } }}
-          className="inline-flex items-center gap-3 px-5 py-2 rounded-full border border-indigo-500/40 bg-indigo-500/10 backdrop-blur-md mb-10 shadow-[0_0_20px_rgba(99,102,241,0.2)]"
+          initial={{ opacity: 0, scale: 0.85 }}
+          animate={{ opacity: 1, scale: 1, y: [0, -6, 0] }}
+          transition={{
+            opacity: { duration: 0.5 },
+            scale: { duration: 0.5 },
+            y: { duration: 4, repeat: Infinity, ease: 'easeInOut' }
+          }}
+          className="pointer-events-auto inline-flex items-center gap-3 px-5 py-2 rounded-full border border-indigo-500/40 bg-[#07070c]/80 backdrop-blur-md mb-6 shadow-[0_0_25px_rgba(99,102,241,0.25)]"
         >
           <div className="w-2 h-2 rounded-full bg-cyan-400 animate-pulse shadow-[0_0_10px_rgba(34,211,238,1)]" />
           <span className="font-mono text-[9px] sm:text-[10px] uppercase tracking-widest text-indigo-200 font-bold">
@@ -218,119 +232,93 @@ const Hero = () => {
         </motion.div>
 
         <div className="overflow-hidden mb-6">
-          <motion.h1 
-            initial={{ opacity: 0, y: 100 }}
+          <motion.h1
+            initial={{ opacity: 0, y: 70 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.8, type: "spring", bounce: 0.4 }}
-            className="text-4xl sm:text-5xl md:text-7xl lg:text-8xl font-semibold text-white tracking-tighter leading-[1.1] md:leading-[1.05]"
+            transition={{ duration: 0.9, type: 'spring', bounce: 0.35 }}
+            className="text-4xl sm:text-5xl md:text-7xl lg:text-8xl font-semibold tracking-tighter leading-[1.05]"
           >
-            {ME.tagline1.split(' ')[0]} <span className="text-zinc-500">{ME.tagline1.split(' ').slice(1).join(' ')}</span>
-          </motion.h1>
-        </div>
-        <div className="overflow-hidden mb-10">
-          <motion.h1 
-            initial={{ opacity: 0, y: 100 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.8, delay: 0.1, type: "spring", bounce: 0.4 }}
-            className="text-4xl sm:text-5xl md:text-7xl lg:text-8xl font-semibold text-transparent bg-clip-text bg-gradient-to-r from-indigo-400 via-cyan-300 to-indigo-400 tracking-tighter leading-[1.1] md:leading-[1.05]"
-            style={{ backgroundSize: '200% auto', animation: 'shine 5s linear infinite' }}
-          >
-            {ME.tagline2}
+            <span className="text-white block mb-2">
+              {ME.tagline1.split(' ')[0]}{' '}
+              <span className="text-zinc-400">{ME.tagline1.split(' ').slice(1).join(' ')}</span>
+            </span>
+            <span
+              className="text-transparent bg-clip-text bg-gradient-to-r from-indigo-400 via-cyan-300 to-emerald-300 block"
+              style={{ backgroundSize: '200% auto', animation: 'shine 5s linear infinite' }}
+            >
+              {ME.tagline2}
+            </span>
           </motion.h1>
         </div>
 
-        <motion.p 
-          initial={{ opacity: 0, filter: "blur(10px)" }}
-          animate={{ opacity: 1, filter: "blur(0px)" }}
-          transition={{ duration: 0.8, delay: 0.3 }}
-          className="max-w-2xl mx-auto text-zinc-400 text-sm sm:text-base md:text-lg font-normal leading-relaxed mb-12"
+        <motion.p
+          initial={{ opacity: 0, y: 16 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.7, delay: 0.25 }}
+          className="max-w-2xl mx-auto text-zinc-300 text-sm sm:text-base md:text-lg font-normal leading-relaxed mb-8"
         >
           {ME.bio}
         </motion.p>
 
-        <motion.div 
+        <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6, delay: 0.5 }}
-          className="flex flex-col sm:flex-row gap-6 justify-center items-center"
+          transition={{ duration: 0.6, delay: 0.4 }}
+          className="pointer-events-auto flex flex-col sm:flex-row gap-5 justify-center items-center mb-6"
+          onClick={(e) => e.stopPropagation()}
         >
-          <motion.a 
-            href="#work" 
+          <MagneticLink
+            href="#work"
             aria-label="Explore project archive"
-            whileHover={{ scale: 1.05, boxShadow: "0 0 30px rgba(255,255,255,0.2)" }}
-            whileTap={{ scale: 0.95 }}
-            className="w-full sm:w-auto px-10 py-4 bg-white text-black text-sm font-bold tracking-wide rounded-full flex items-center justify-center gap-3 transition-colors duration-300"
+            whileHover={{ scale: 1.04, boxShadow: '0 0 32px rgba(255,255,255,0.25)' }}
+            className="w-full sm:w-auto px-9 py-4 bg-white text-black text-sm font-bold tracking-wide rounded-full flex items-center justify-center gap-3 transition-colors duration-300"
           >
             Explore Archive <Icon name="ArrowUpRight" size={18} />
-          </motion.a>
-          
-          <motion.a 
-            href={ME.resumeLink} 
+          </MagneticLink>
+
+          <MagneticLink
+            href={ME.resumeLink}
             target="_blank"
+            rel="noopener noreferrer"
             aria-label="View and download resume"
-            whileHover={{ scale: 1.05, backgroundColor: "rgba(79,70,229,0.1)", borderColor: "rgba(79,70,229,0.5)" }}
-            whileTap={{ scale: 0.95 }}
-            className="w-full sm:w-auto px-10 py-4 bg-transparent border border-white/20 text-white text-sm font-bold tracking-wide rounded-full text-center transition-all duration-300 relative overflow-hidden group"
+            whileHover={{
+              scale: 1.04,
+              backgroundColor: 'rgba(79,70,229,0.16)',
+              borderColor: 'rgba(99,102,241,0.6)'
+            }}
+            className="w-full sm:w-auto px-9 py-4 bg-[#07070c]/70 backdrop-blur-md border border-white/20 text-white text-sm font-bold tracking-wide rounded-full text-center transition-all duration-300 relative overflow-hidden group"
           >
             <span className="absolute inset-0 w-full h-full bg-gradient-to-r from-transparent via-white/10 to-transparent -translate-x-full group-hover:animate-[scan-horizontal_1s_ease-in-out]" />
             Access Resume
-          </motion.a>
+          </MagneticLink>
+        </motion.div>
+
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ delay: 0.8 }}
+          className="pointer-events-auto inline-flex flex-wrap items-center justify-center gap-3 font-mono text-[10px] tracking-widest uppercase text-zinc-500"
+          onClick={(e) => e.stopPropagation()}
+        >
+          <button
+            type="button"
+            onClick={() => setPulseSignal((n) => n + 1)}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/[0.03] border border-white/10 hover:border-cyan-400/40 hover:text-cyan-300 transition-colors"
+          >
+            <Icon name="Sparkles" size={12} className="text-cyan-400" />
+            Pulse 3D Core
+          </button>
+          <button
+            type="button"
+            onClick={onOpenPalette}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/[0.03] border border-white/10 hover:border-indigo-400/40 hover:text-indigo-300 transition-colors"
+          >
+            <Icon name="Terminal" size={12} className="text-indigo-400" />
+            Ctrl+K Terminal
+          </button>
         </motion.div>
       </div>
     </section>
-  );
-};
-
-const ProjectCard = ({ project }) => {
-  const isLarge = project.size === 'large';
-  
-  return (
-    <motion.div
-      initial={{ opacity: 0, y: 50 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, margin: "-100px" }}
-      whileHover={{ y: -10, scale: 1.02 }}
-      transition={{ duration: 0.4, type: "spring", bounce: 0.3 }}
-      className={`group relative overflow-hidden rounded-2xl bg-[#0a0a0a] border border-white/5 hover:border-indigo-500/50 shadow-2xl hover:shadow-[0_20px_50px_rgba(79,70,229,0.3)] flex flex-col z-10 ${isLarge ? 'md:col-span-2' : 'col-span-1'}`}
-    >
-      <div className="absolute inset-0 bg-gradient-to-br from-indigo-500/20 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none" />
-
-      <div className="p-6 md:p-10 flex flex-col h-full relative z-10">
-        <div className="flex justify-between items-start mb-8 md:mb-12">
-          <div className="font-mono text-[9px] md:text-[10px] text-indigo-400 uppercase tracking-widest bg-indigo-500/10 px-4 py-1.5 rounded-full border border-indigo-500/20">
-            {project.category}
-          </div>
-          <motion.a 
-            href={project.link}
-            whileHover={{ rotate: 45, backgroundColor: "rgba(255,255,255,0.1)" }} 
-            className="text-zinc-500 group-hover:text-white transition-colors cursor-pointer p-3 bg-white/5 border border-white/10 rounded-full"
-          >
-            <Icon name="ArrowUpRight" size={18} />
-          </motion.a>
-        </div>
-        
-        <div className="mt-auto relative z-20">
-          <h3 className="text-2xl md:text-4xl font-semibold text-white tracking-tight mb-4 group-hover:text-indigo-200 transition-colors duration-300">
-            {project.title}
-          </h3>
-          <p className="text-zinc-400 text-sm md:text-base leading-relaxed mb-6 md:mb-8 max-w-xl group-hover:text-zinc-300 transition-colors">
-            {project.description}
-          </p>
-          
-          <div className="flex flex-wrap gap-2">
-            {project.tags.map(tag => (
-              <span key={tag} className="text-[10px] md:text-[11px] font-medium text-zinc-300 bg-black/50 px-3 py-1.5 rounded-md border border-white/10 group-hover:border-indigo-500/30 transition-colors">
-                {tag}
-              </span>
-            ))}
-          </div>
-        </div>
-
-        <motion.div 
-          className="absolute -bottom-10 -right-10 w-48 h-48 bg-indigo-600/20 blur-[60px] opacity-0 group-hover:opacity-100 transition-all duration-700 pointer-events-none" 
-        />
-      </div>
-    </motion.div>
   );
 };
 
@@ -338,37 +326,56 @@ const ProcessSection = () => (
   <section id="process" className="py-20 md:py-32 border-y border-white/5 bg-[#030303] overflow-hidden">
     <div className="max-w-6xl mx-auto px-6">
       <div className="text-center mb-16 md:mb-24">
-        <h2 className="font-mono text-[10px] md:text-[11px] text-indigo-400 tracking-[0.2em] uppercase mb-4">Execution Protocol</h2>
-        <h3 className="text-3xl md:text-5xl font-semibold tracking-tight text-white"><span className="text-indigo-500/30 mr-2">05</span>How I Build Systems.</h3>
+        <h2 className="font-mono text-[10px] md:text-[11px] text-indigo-400 tracking-[0.2em] uppercase mb-4">
+          Execution Protocol
+        </h2>
+        <h3 className="text-3xl md:text-5xl font-semibold tracking-tight text-white">
+          <span className="text-indigo-500/30 mr-2">01</span>How I Build Systems.
+        </h3>
       </div>
-      
+
       <div className="grid grid-cols-1 md:grid-cols-4 gap-10 md:gap-6 relative">
-        <motion.div 
+        <motion.div
           initial={{ scaleX: 0 }}
           whileInView={{ scaleX: 1 }}
-          viewport={{ once: true, margin: "-100px" }}
-          transition={{ duration: 1.5, ease: "easeInOut" }}
-          className="hidden md:block absolute top-12 left-[12%] right-[12%] h-[2px] bg-gradient-to-r from-indigo-900 via-indigo-400 to-indigo-900 z-0 origin-left shadow-[0_0_10px_rgba(99,102,241,0.5)]" 
-        />
-        
+          viewport={{ once: true, margin: '-100px' }}
+          transition={{ duration: 1.2, ease: 'easeInOut' }}
+          className="hidden md:block absolute top-12 left-[12%] right-[12%] h-[2px] bg-gradient-to-r from-indigo-900 via-cyan-400 to-indigo-900 z-0 origin-left shadow-[0_0_12px_rgba(34,211,238,0.5)]"
+        >
+          <motion.span
+            animate={{ left: ['0%', '100%'] }}
+            transition={{ duration: 3.2, repeat: Infinity, ease: 'linear' }}
+            className="absolute top-1/2 -translate-y-1/2 w-2.5 h-2.5 rounded-full bg-cyan-300 shadow-[0_0_12px_#22d3ee]"
+          />
+        </motion.div>
+
         {PROCESS_STEPS.map((step, i) => (
-          <motion.div 
-            key={step.id} 
+          <motion.div
+            key={step.id}
             initial={{ opacity: 0, y: 30 }}
             whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, margin: "-50px" }}
-            transition={{ duration: 0.6, delay: i * 0.2 }}
+            viewport={{ once: true, margin: '-50px' }}
+            transition={{ duration: 0.55, delay: i * 0.14 }}
+            style={{ perspective: 800 }}
             className="relative z-10 flex flex-col items-center text-center"
           >
-            <motion.div 
-              whileHover={{ scale: 1.1, rotate: 5 }}
-              className="w-24 h-24 rounded-full bg-[#0a0a0a] border-2 border-white/10 flex items-center justify-center mb-6 shadow-xl relative group hover:border-indigo-400 transition-colors duration-300"
+            <motion.div
+              whileHover={{ scale: 1.08, rotateX: 14, rotateY: -12 }}
+              transition={{ type: 'spring', stiffness: 260, damping: 18 }}
+              style={{ transformStyle: 'preserve-3d' }}
+              className="w-24 h-24 rounded-2xl bg-gradient-to-br from-[#12121a] to-[#07070a] border border-white/15 flex items-center justify-center mb-6 shadow-[0_20px_40px_rgba(0,0,0,0.6)] relative group hover:border-cyan-400/60 transition-colors duration-300 cursor-default"
             >
-              <div className="absolute inset-0 rounded-full bg-indigo-500/20 opacity-0 group-hover:opacity-100 blur-md transition-opacity" />
-              <div className="text-zinc-400 group-hover:text-white transition-colors relative z-10">
-                <Icon name={step.icon} size={20} />
+              <div className="absolute inset-0 rounded-2xl bg-indigo-500/20 opacity-0 group-hover:opacity-100 blur-md transition-opacity" />
+              <div
+                className="text-zinc-300 group-hover:text-white transition-colors relative z-10"
+                style={{ transform: 'translateZ(20px)' }}
+              >
+                <Icon name={step.icon} size={22} />
               </div>
-              <div className="absolute -bottom-3 bg-black px-3 py-0.5 font-mono text-[10px] text-indigo-300 border border-indigo-500/30 rounded-full shadow-[0_0_10px_rgba(99,102,241,0.2)]">
+              <div
+                className="absolute -bottom-3 bg-[#050508] px-3 py-0.5 font-mono text-[10px] text-cyan-300 border border-cyan-500/35 rounded-full shadow-[0_0_12px_rgba(34,211,238,0.25)]"
+                style={{ transform: 'translateZ(28px)' }}
+              >
                 {step.id}
               </div>
             </motion.div>
@@ -381,183 +388,341 @@ const ProcessSection = () => (
   </section>
 );
 
-const TechStackSection = () => (
-  <section className="py-20 md:py-32 overflow-hidden bg-[#000]">
-    <div className="max-w-6xl mx-auto px-6 mb-12">
-      <div className="flex flex-col md:flex-row items-center gap-6 text-center md:text-left">
-        <div className="w-full">
-          <h2 className="font-mono text-[10px] md:text-[11px] text-indigo-400 tracking-[0.2em] uppercase mb-4 animate-pulse">Core Dependencies</h2>
-          <h3 className="text-3xl md:text-4xl font-semibold tracking-tight text-white"><span className="text-indigo-500/30 mr-2">04</span>The Tech Stack.</h3>
+const CompetencyFallback = () => (
+  <div className="relative w-[250px] h-[250px] sm:w-[300px] sm:h-[300px] md:w-[380px] md:h-[380px]">
+    <div className="absolute inset-0 border border-white/10 rounded-full" />
+    <div className="absolute inset-8 border border-white/5 rounded-full" />
+    <div className="absolute inset-0 flex items-center justify-center">
+      <div className="w-28 h-28 rounded-full bg-gradient-to-tr from-indigo-500/25 to-cyan-500/20 blur-xl" />
+      <Icon name="ShieldCheck" size={48} className="absolute text-indigo-400 opacity-85" />
+    </div>
+  </div>
+);
+
+const CompetencySection = () => {
+  const [activePillar, setActivePillar] = useState(null);
+
+  return (
+    <section id="services" className="py-20 md:py-32 relative border-t border-white/5">
+      <div className="max-w-6xl mx-auto px-6 grid grid-cols-1 lg:grid-cols-2 gap-14 md:gap-20 items-center">
+        <div>
+          <h2 className="text-3xl md:text-5xl font-semibold mb-6 tracking-tight text-white">
+            <span className="text-indigo-500/30 mr-2">04</span>The Engineering <br />
+            Designer Edge.
+          </h2>
+          <p className="text-zinc-400 text-sm md:text-base leading-relaxed mb-10 max-w-md">
+            True innovation happens at the intersection of discipline. My technical background ensures that every design is not just beautiful, but highly feasible and scalable.
+          </p>
+
+          <div className="space-y-4">
+            {COMPETENCIES.map((skill, i) => {
+              const isSelected = activePillar === i;
+              return (
+                <div
+                  key={skill.id}
+                  onMouseEnter={() => setActivePillar(i)}
+                  onMouseLeave={() => setActivePillar(null)}
+                  onFocus={() => setActivePillar(i)}
+                  tabIndex={0}
+                  className={`group flex gap-4 md:gap-6 p-4 rounded-2xl border transition-all duration-300 cursor-default ${
+                    isSelected
+                      ? 'bg-white/[0.04] border-indigo-500/40 shadow-[0_10px_30px_rgba(79,70,229,0.12)]'
+                      : 'bg-transparent border-transparent hover:border-white/10'
+                  }`}
+                >
+                  <div className="text-indigo-400 font-mono text-sm mt-0.5">{skill.id}</div>
+                  <div>
+                    <h4 className="text-white font-medium mb-1 text-sm md:text-base">
+                      {skill.title}
+                    </h4>
+                    <p className="text-zinc-500 text-xs md:text-sm leading-relaxed">{skill.desc}</p>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
+        <div className="relative flex justify-center items-center">
+          <CanvasWrapper
+            fallback={<CompetencyFallback />}
+            className="relative w-[280px] h-[280px] sm:w-[340px] sm:h-[340px] md:w-[420px] md:h-[420px]"
+          >
+            {({ isVisible }) => (
+              <CompetencyScene activePillar={activePillar} isVisible={isVisible} />
+            )}
+          </CanvasWrapper>
+          <div className="pointer-events-none absolute -bottom-2 font-mono text-[10px] uppercase tracking-widest text-zinc-500">
+            Interactive 3D Core • Hover pillars to shift
+          </div>
         </div>
       </div>
-    </div>
-    
-    <div className="relative w-full overflow-hidden bg-white/[0.02] border-y border-white/5 py-8">
-      <div className="absolute inset-y-0 left-0 w-24 md:w-48 bg-gradient-to-r from-black to-transparent z-10 pointer-events-none" />
-      <div className="absolute inset-y-0 right-0 w-24 md:w-48 bg-gradient-to-l from-black to-transparent z-10 pointer-events-none" />
-      
-      <motion.div 
-        animate={{ x: ["0%", "-50%"] }}
-        transition={{ duration: 25, ease: "linear", repeat: Infinity }}
-        className="flex whitespace-nowrap min-w-max gap-6 px-6"
-      >
-        {[...TECH_STACK, ...TECH_STACK].map((tech, i) => (
-          <div key={i} className="px-6 py-3 bg-[#0a0a0a] border border-white/10 rounded-xl font-mono text-sm md:text-base text-zinc-300 flex items-center shadow-lg hover:border-indigo-500/50 hover:text-indigo-300 transition-colors cursor-default">
-            <Icon name="Zap" size={14} className="text-indigo-500 mr-3 opacity-50" /> {tech}
+    </section>
+  );
+};
+
+const ExperienceSection = () => {
+  const timelineRef = useRef(null);
+  const { scrollYProgress } = useScroll({
+    target: timelineRef,
+    offset: ['start 75%', 'end 65%']
+  });
+  const spineScaleY = useTransform(scrollYProgress, [0, 1], [0, 1]);
+
+  return (
+    <section id="experience" className="relative py-20 md:py-32 border-t border-white/5 bg-[#050505]">
+      <div className="max-w-4xl mx-auto px-6">
+        <div className="mb-16 md:mb-20 text-center md:text-left">
+          <h2 className="font-mono text-[10px] md:text-[11px] text-indigo-400 tracking-[0.2em] uppercase mb-4">
+            System Logs &amp; Credentials
+          </h2>
+          <h3 className="text-3xl md:text-5xl font-semibold tracking-tight text-white">
+            <span className="text-indigo-500/30 mr-2">05</span>Experience &amp; Education.
+          </h3>
+        </div>
+
+        <div ref={timelineRef} className="relative pl-8 md:pl-12 space-y-12 ml-4 md:ml-0">
+          <div className="absolute left-0 top-0 bottom-0 w-px bg-white/10" />
+          <motion.div
+            style={{ scaleY: spineScaleY, transformOrigin: 'top' }}
+            className="absolute left-0 top-0 bottom-0 w-[2px] -ml-[0.5px] bg-gradient-to-b from-indigo-500 via-cyan-400 to-emerald-400 shadow-[0_0_12px_rgba(34,211,238,0.6)]"
+          />
+
+          {EXPERIENCE.map((item, idx) => (
+            <motion.div
+              key={item.id}
+              initial={{ opacity: 0, x: -16, y: 20 }}
+              whileInView={{ opacity: 1, x: 0, y: 0 }}
+              viewport={{ once: true, margin: '-60px' }}
+              transition={{ duration: 0.45, delay: idx * 0.08 }}
+              className="relative group p-6 rounded-2xl bg-[#09090d] border border-white/5 hover:border-indigo-500/35 transition-colors"
+            >
+              <div className="absolute -left-[43px] md:-left-[59px] top-7 w-5 h-5 md:w-6 md:h-6 bg-[#050505] border-2 border-indigo-500/40 rounded-full flex items-center justify-center group-hover:border-cyan-400 transition-colors">
+                <div className="w-2 h-2 bg-indigo-400 rounded-full group-hover:bg-cyan-300 group-hover:shadow-[0_0_10px_#22d3ee] transition-all" />
+              </div>
+
+              <div className="flex flex-col md:flex-row md:items-baseline gap-2 md:gap-4 mb-3">
+                <h4 className="text-xl md:text-2xl font-semibold text-white tracking-tight">
+                  {item.role}
+                </h4>
+                <span className="font-mono text-[10px] md:text-xs text-indigo-300 bg-indigo-500/10 px-2.5 py-1 rounded border border-indigo-500/20 self-start md:self-auto">
+                  {item.duration}
+                </span>
+              </div>
+
+              <div className="flex items-center gap-2 mb-3 text-zinc-400">
+                <Icon name={item.type === 'work' ? 'Briefcase' : 'GraduationCap'} size={14} />
+                <span className="text-sm font-medium">{item.company}</span>
+              </div>
+
+              <p className="text-sm md:text-base text-zinc-400 leading-relaxed max-w-2xl">
+                {item.description}
+              </p>
+            </motion.div>
+          ))}
+        </div>
+
+        {/* Verified Licenses & Certifications Highlights */}
+        <div className="mt-20 pt-14 border-t border-white/10">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
+            <div>
+              <div className="font-mono text-[10px] uppercase tracking-[0.2em] text-cyan-400 mb-2">
+                Verified Credentials (19 on LinkedIn)
+              </div>
+              <h4 className="text-2xl md:text-3xl font-semibold text-white tracking-tight">
+                Licenses &amp; Certifications.
+              </h4>
+            </div>
+            <a
+              href={`${ME.socials.linkedin}details/certifications/`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-mono text-[11px] uppercase tracking-wider text-indigo-300 hover:text-cyan-300 transition-colors inline-flex items-center gap-1.5"
+            >
+              View All on LinkedIn <Icon name="ArrowUpRight" size={14} />
+            </a>
           </div>
-        ))}
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            {CERTIFICATIONS.map((cert) => (
+              <div
+                key={`${cert.title}-${cert.issuer}`}
+                className="p-4 rounded-xl bg-[#09090d] border border-white/10 hover:border-cyan-400/35 transition-colors flex items-start justify-between gap-3"
+              >
+                <div>
+                  <div className="text-sm font-medium text-white mb-1">{cert.title}</div>
+                  <div className="font-mono text-[11px] text-zinc-400">{cert.issuer}</div>
+                </div>
+                <span className="font-mono text-[10px] text-cyan-300 bg-cyan-500/10 border border-cyan-500/20 px-2.5 py-1 rounded-md shrink-0">
+                  {cert.date}
+                </span>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+};
+
+const ContactTerminal = ({ onCopyEmail }) => (
+  <section id="contact" className="py-20 md:py-32">
+    <div className="max-w-4xl mx-auto px-6" style={{ perspective: 1000 }}>
+      <motion.div
+        whileHover={{ rotateX: 1.5, rotateY: -1.5 }}
+        transition={{ type: 'spring', stiffness: 180, damping: 20 }}
+        className="bg-[#0a0a0e] border border-white/10 rounded-3xl p-8 md:p-20 relative overflow-hidden shadow-[0_30px_80px_rgba(0,0,0,0.65)]"
+      >
+        <div className="pointer-events-none absolute -top-24 left-1/2 -translate-x-1/2 w-96 h-48 bg-indigo-600/20 blur-[90px] rounded-full" />
+        <div className="absolute top-0 left-0 w-6 h-6 md:w-8 md:h-8 border-t border-l border-cyan-400/40 rounded-tl-3xl" />
+        <div className="absolute bottom-0 right-0 w-6 h-6 md:w-8 md:h-8 border-b border-r border-indigo-400/40 rounded-br-3xl" />
+
+        <div className="text-center relative z-10">
+          <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/25 font-mono text-[10px] uppercase tracking-widest text-emerald-300 mb-5">
+            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+            {ME.location} • Open to Opportunities
+          </div>
+          <h2 className="text-3xl sm:text-4xl md:text-6xl font-semibold tracking-tighter mb-4 md:mb-6 text-white">
+            <span className="text-indigo-500/30 mr-2">06</span>Initialize Sync.
+          </h2>
+          <p className="text-zinc-400 text-sm md:text-base leading-relaxed max-w-lg mx-auto mb-8 md:mb-10">
+            Open to Full-Stack MERN, Technical SEO, and Frontend Engineering roles (On-site, Hybrid, or Remote). Let&apos;s build fast, scalable software.
+          </p>
+
+          <div className="flex flex-col sm:flex-row gap-4 justify-center items-center">
+            <MagneticLink
+              href={`mailto:${ME.email}`}
+              aria-label="Send email proposal"
+              className="w-full sm:w-auto px-8 py-4 bg-white text-black text-sm font-semibold rounded-full hover:bg-zinc-200 transition-colors flex items-center justify-center gap-2"
+            >
+              Send Proposal <Icon name="Command" size={16} />
+            </MagneticLink>
+
+            <button
+              type="button"
+              onClick={onCopyEmail}
+              aria-label="Copy email address"
+              className="w-full sm:w-auto px-6 py-4 bg-white/5 hover:bg-white/10 text-zinc-200 text-sm font-mono rounded-full border border-white/10 transition-colors inline-flex items-center justify-center gap-2"
+            >
+              <Icon name="Copy" size={15} />
+              Copy Email
+            </button>
+
+            <div className="w-full sm:w-auto flex items-center justify-center gap-2 bg-white/5 rounded-full p-2 border border-white/10">
+              <a
+                href={ME.socials.linkedin}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="Visit LinkedIn profile"
+                className="p-3 text-zinc-400 hover:text-white hover:bg-white/10 rounded-full transition-colors"
+              >
+                <Icon name="Linkedin" size={20} />
+              </a>
+              <a
+                href={ME.socials.github}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="Visit GitHub profile"
+                className="p-3 text-zinc-400 hover:text-white hover:bg-white/10 rounded-full transition-colors"
+              >
+                <Icon name="Github" size={20} />
+              </a>
+              <a
+                href={ME.socials.instagram}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="Visit Instagram profile"
+                className="p-3 text-zinc-400 hover:text-white hover:bg-white/10 rounded-full transition-colors"
+              >
+                <Icon name="Instagram" size={20} />
+              </a>
+            </div>
+          </div>
+        </div>
       </motion.div>
     </div>
   </section>
 );
 
-const CompetencySection = () => (
-  <section id="services" className="py-20 md:py-32 relative">
-    <div className="max-w-6xl mx-auto px-6 grid grid-cols-1 lg:grid-cols-2 gap-16 md:gap-20 items-center">
-      <div>
-        <h2 className="text-3xl md:text-5xl font-semibold mb-6 tracking-tight text-white">
-          <span className="text-indigo-500/30 mr-2">03</span>The Engineering <br/>Designer Edge.
-        </h2>
-        <p className="text-zinc-400 text-sm md:text-base leading-relaxed mb-10 md:mb-12 max-w-md">
-          True innovation happens at the intersection of discipline. My technical background ensures that every design is not just beautiful, but highly feasible and scalable.
-        </p>
-        
-        <div className="space-y-8">
-          {[
-            { title: "Technical Visual Synthesis", desc: "Translating complex backend architectures into intuitive frontend experiences. No black boxes." },
-            { title: "Algorithmic UX Logic", desc: "Designing workflows that respect computational efficiency, state management, and edge cases." },
-            { title: "Systematic Design Ops", desc: "Building scalable design tokens and components that map perfectly 1:1 with React codebases." }
-          ].map((skill, i) => (
-            <div key={i} className="group flex gap-4 md:gap-6">
-              <div className="text-indigo-500/50 font-mono text-sm mt-1 group-hover:text-indigo-400 transition-colors">0{i+1}</div>
-              <div>
-                <h4 className="text-white font-medium mb-1 md:mb-2 text-sm md:text-base">{skill.title}</h4>
-                <p className="text-zinc-500 text-xs md:text-sm leading-relaxed">{skill.desc}</p>
-              </div>
-            </div>
-          ))}
-        </div>
-      </div>
-      
-      <div className="relative flex justify-center items-center">
-          <div className="relative w-[250px] h-[250px] sm:w-[300px] sm:h-[300px] md:w-[400px] md:h-[400px]">
-             <div className="absolute inset-0 border border-white/10 rounded-full" />
-             <div className="absolute inset-6 md:inset-8 border border-white/5 rounded-full" />
-             
-             <div className="absolute inset-0 flex items-center justify-center">
-               <div className="w-24 h-24 md:w-32 md:h-32 rounded-full bg-gradient-to-tr from-indigo-500/20 to-cyan-500/20 blur-xl" />
-               <Icon name="ShieldCheck" size={48} className="absolute text-indigo-400 opacity-80" />
-             </div>
-             
-             <motion.div animate={{ rotate: 360 }} transition={{ duration: 40, repeat: Infinity, ease: "linear" }} className="absolute inset-0">
-               <div className="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-1/2 w-2 h-2 md:w-3 md:h-3 bg-white rounded-full shadow-[0_0_10px_white]" />
-             </motion.div>
-          </div>
-      </div>
-    </div>
-  </section>
-);
-
-const ExperienceSection = () => (
-  <section id="experience" className="py-20 md:py-32 border-t border-white/5 bg-[#050505]">
-    <div className="max-w-4xl mx-auto px-6">
-      <div className="mb-16 md:mb-20 text-center md:text-left">
-        <h2 className="font-mono text-[10px] md:text-[11px] text-indigo-400 tracking-[0.2em] uppercase mb-4">System Logs</h2>
-        <h3 className="text-3xl md:text-5xl font-semibold tracking-tight text-white"><span className="text-indigo-500/30 mr-2">02</span>Experience Timeline.</h3>
-      </div>
-      
-      <div className="relative border-l border-white/10 pl-8 md:pl-12 space-y-16 ml-4 md:ml-0">
-        {EXPERIENCE.map((item) => (
-          <div key={item.id} className="relative group">
-            <div className="absolute -left-[41px] md:-left-[57px] top-1 w-5 h-5 md:w-6 md:h-6 bg-[#050505] border-2 border-indigo-500/30 rounded-full flex items-center justify-center group-hover:border-indigo-400 transition-colors">
-              <div className="w-1.5 h-1.5 md:w-2 md:h-2 bg-indigo-500 rounded-full group-hover:shadow-[0_0_10px_#818cf8] transition-all" />
-            </div>
-            
-            <div className="flex flex-col md:flex-row md:items-baseline gap-2 md:gap-4 mb-3">
-              <h4 className="text-xl md:text-2xl font-semibold text-white tracking-tight">{item.role}</h4>
-              <span className="font-mono text-[10px] md:text-xs text-indigo-400 bg-indigo-500/10 px-2 py-1 rounded border border-indigo-500/10 self-start md:self-auto">
-                {item.duration}
-              </span>
-            </div>
-            
-            <div className="flex items-center gap-2 mb-4 text-zinc-400">
-              <Icon name={item.type === 'work' ? 'Briefcase' : 'GraduationCap'} size={14} />
-              <span className="text-sm font-medium">{item.company}</span>
-            </div>
-            
-            <p className="text-sm md:text-base text-zinc-500 leading-relaxed max-w-2xl">
-              {item.description}
-            </p>
-          </div>
-        ))}
-      </div>
-    </div>
-  </section>
-);
-
-const ContactTerminal = () => (
-  <section id="contact" className="py-20 md:py-32">
-    <div className="max-w-4xl mx-auto px-6">
-      <div className="bg-[#0a0a0a] border border-white/10 rounded-3xl p-8 md:p-20 relative overflow-hidden">
-         <div className="absolute top-0 left-0 w-6 h-6 md:w-8 md:h-8 border-t border-l border-white/20 rounded-tl-3xl" />
-         <div className="absolute bottom-0 right-0 w-6 h-6 md:w-8 md:h-8 border-b border-r border-white/20 rounded-br-3xl" />
-         
-         <div className="text-center">
-           <h2 className="text-3xl sm:text-4xl md:text-6xl font-semibold tracking-tighter mb-4 md:mb-6 text-white"><span className="text-indigo-500/30 mr-2">01</span>Initialize Sync.</h2>
-           <p className="text-zinc-400 text-sm md:text-base leading-relaxed max-w-lg mx-auto mb-8 md:mb-10">
-             Currently accepting strategic design partnerships and high-impact UI/UX roles. Let's build software that matters.
-           </p>
-           
-           <div className="flex flex-col sm:flex-row gap-4 justify-center items-center">
-              <a 
-                href={`mailto:${ME.email}`}
-                aria-label="Send email proposal"
-                className="w-full sm:w-auto px-8 py-4 bg-white text-black text-sm font-semibold rounded-full hover:bg-zinc-200 transition-colors flex items-center justify-center gap-2"
-              >
-                Send Proposal <Icon name="Command" size={16} />
-              </a>
-              <div className="w-full sm:w-auto flex items-center justify-center gap-2 bg-white/5 rounded-full p-2 border border-white/10">
-                 <a href={ME.socials.linkedin} target="_blank" rel="noopener noreferrer" aria-label="Visit LinkedIn profile" className="p-3 text-zinc-400 hover:text-white hover:bg-white/10 rounded-full transition-colors"><Icon name="Linkedin" size={20} /></a>
-                 <a href={ME.socials.github} target="_blank" rel="noopener noreferrer" aria-label="Visit GitHub profile" className="p-3 text-zinc-400 hover:text-white hover:bg-white/10 rounded-full transition-colors"><Icon name="Github" size={20} /></a>
-                 <a href={ME.socials.instagram} target="_blank" rel="noopener noreferrer" aria-label="Visit Instagram profile" className="p-3 text-zinc-400 hover:text-white hover:bg-white/10 rounded-full transition-colors"><Icon name="Instagram" size={20} /></a>
-              </div>
-           </div>
-         </div>
-      </div>
-    </div>
-  </section>
-);
-
 export default function App() {
+  const [selectedProject, setSelectedProject] = useState(null);
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  const [quality, setQuality] = useState('high');
+  const [toast, setToast] = useState(null);
+
+  const showToast = useCallback((message) => {
+    setToast(message);
+    window.clearTimeout(window.__portfolioToastTimer);
+    window.__portfolioToastTimer = window.setTimeout(() => setToast(null), 2600);
+  }, []);
+
+  const handleCopyEmail = useCallback(() => {
+    navigator.clipboard?.writeText(ME.email);
+    showToast(`Copied ${ME.email}`);
+  }, [showToast]);
+
+  const handleToggleQuality = useCallback(() => {
+    setQuality((prev) => {
+      const next = prev === 'high' ? 'lite' : 'high';
+      showToast(`3D Graphics Mode: ${next.toUpperCase()}`);
+      return next;
+    });
+  }, [showToast]);
+
+  useEffect(() => {
+    const onKeyDown = (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setPaletteOpen((open) => !open);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
+
   return (
     <>
       <CustomCursor />
       <PremiumBackground />
-      <ImageStyleNav />
+      <FuturisticNav onOpenPalette={() => setPaletteOpen(true)} quality={quality} />
 
-      <main className="relative z-10 pt-10 pb-10 md:pb-20">
-        <Hero />
+      <main className="relative z-10 pb-10 md:pb-20">
+        <Hero quality={quality} onOpenPalette={() => setPaletteOpen(true)} />
         <ProcessSection />
 
         <section id="work" className="py-20 md:py-32">
           <div className="max-w-6xl mx-auto px-6">
-            <div className="mb-12 md:mb-20">
-              <h2 className="font-mono text-[10px] md:text-[11px] text-indigo-400 tracking-[0.2em] uppercase mb-4">Project Archive</h2>
-              <h3 className="text-3xl md:text-5xl font-semibold tracking-tight text-white"><span className="text-indigo-500/30 mr-2">06</span>Engineered Interfaces.</h3>
+            <div className="mb-12 md:mb-20 flex flex-col md:flex-row md:items-end justify-between gap-4">
+              <div>
+                <h2 className="font-mono text-[10px] md:text-[11px] text-indigo-400 tracking-[0.2em] uppercase mb-4">
+                  Project Archive
+                </h2>
+                <h3 className="text-3xl md:text-5xl font-semibold tracking-tight text-white">
+                  <span className="text-indigo-500/30 mr-2">02</span>Engineered Interfaces.
+                </h3>
+              </div>
+              <p className="font-mono text-[11px] text-zinc-500 uppercase tracking-widest">
+                Select any card to inspect architecture
+              </p>
             </div>
-            
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 auto-rows-auto md:auto-rows-[400px]">
-              {PROJECTS.map(project => (
-                <ProjectCard key={project.id} project={project} />
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              {PROJECTS.map((project) => (
+                <ProjectCard3D
+                  key={project.id}
+                  project={project}
+                  quality={quality}
+                  onSelect={setSelectedProject}
+                />
               ))}
             </div>
           </div>
         </section>
 
-        <TechStackSection />
+        <TechStack3D />
         <CompetencySection />
         <ExperienceSection />
-        <ContactTerminal />
+        <ContactTerminal onCopyEmail={handleCopyEmail} />
       </main>
 
       <footer className="py-6 md:py-8 border-t border-white/5 bg-[#030303]">
@@ -565,11 +730,47 @@ export default function App() {
           <div className="font-mono text-[9px] md:text-[10px] text-zinc-600 tracking-widest uppercase text-center md:text-left">
             © {new Date().getFullYear()} {ME.name}. All rights reserved.
           </div>
-          <div className="font-mono text-[9px] md:text-[10px] text-zinc-600 tracking-widest uppercase">
-            SYS_V 2.5.0
+          <div className="flex items-center gap-4 font-mono text-[9px] md:text-[10px] text-zinc-600 tracking-widest uppercase">
+            <button
+              type="button"
+              onClick={handleToggleQuality}
+              className="hover:text-zinc-300 transition-colors"
+            >
+              3D:{quality.toUpperCase()}
+            </button>
+            <span>SYS_V 3.0.0</span>
           </div>
         </div>
       </footer>
+
+      <ProjectModal
+        project={selectedProject}
+        email={ME.email}
+        onClose={() => setSelectedProject(null)}
+      />
+
+      <CommandPalette
+        isOpen={paletteOpen}
+        onClose={() => setPaletteOpen(false)}
+        onSelectProject={setSelectedProject}
+        quality={quality}
+        onToggleQuality={handleToggleQuality}
+        onCopyEmail={handleCopyEmail}
+      />
+
+      <AnimatePresence>
+        {toast && (
+          <motion.div
+            initial={{ opacity: 0, y: 16 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: 12 }}
+            className="fixed bottom-6 right-6 z-[120] px-4 py-2.5 rounded-full bg-[#0a0a0f] border border-cyan-400/40 text-xs font-mono text-cyan-200 shadow-[0_10px_30px_rgba(34,211,238,0.2)] flex items-center gap-2"
+          >
+            <Icon name="Check" size={14} className="text-cyan-400" />
+            {toast}
+          </motion.div>
+        )}
+      </AnimatePresence>
     </>
   );
 }

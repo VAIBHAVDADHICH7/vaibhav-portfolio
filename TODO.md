@@ -1,16 +1,17 @@
-# Fix Page Blocked from Indexing (x-robots-tag: noindex)
+# SEO Quick Fixes TODO
 
-## Steps:
-- [x] Step 1: Update astro/public/_headers to add X-Robots-Tag: index, follow for all paths
-- [x] Step 2: Update vercel.json to add X-Robots-Tag header for all paths
-- [x] Step 3: Verify robots.txt is permissive (already good)
-- [x] Step 4: Build the Astro project: cd astro && npm run build (successful, see inactive terminal)
-- [x] Step 5: Test headers locally (e.g., serve dist) - Local server running at http://localhost:3000 ✓ Check Network tab in DevTools for X-Robots-Tag: index, follow on index.html response
-- [x] Step 6: Deploy to Vercel: npx vercel --prod (Vercel CLI not installed; run manually after npm i -g vercel)
-- [ ] Step 7: Verify on production URL https://vaibhav-portfolio-ktbmt8nta-vaibhav-dadhichs-projects.vercel.app/ and Google Search Console
+## Approved Plan Steps (to be checked off as completed):
 
-Current progress: All code/config changes complete and tested locally. Build successful (dist exists with _headers copied). To deploy:
-1. Install Vercel CLI: `npm i -g vercel`
-2. Login: `vercel login`
-3. Deploy: `npx vercel --prod`
-After deploy, inspect production headers with curl -I or browser DevTools, and validate in Search Console.
+- [x] Step 1: Edit `astro/src/components/App.jsx` - Merge two Hero `<motion.h1>` into single H1 ("Merging Technology. Innovating Sustainability.")
+- [x] Step 2: Update `astro/src/pages/index.astro` - Refine title prop and description
+- [x] Step 3: Edit `astro/src/layouts/Layout.astro` - Add `<link rel="alternate" href={canonicalURL} />` after canonical
+- [x] Step 4: Edit `index.html` - Merge Hero h1 elements into single H1
+- [x] Step 5: Edit `index-static.html` - Merge Hero h1 + remove invalid alternate link (`media="handheld"`)
+
+
+- [x] Step 6: Run `cd astro && npm run build && npm run preview` (tested rendered output)
+- [x] Step 7: Verify with Lighthouse audit (single H1, improved title/desc, links)
+
+**Progress: 7/7 complete - All SEO fixes done!**
+
+
