@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { TECH_STACK } from '../data/portfolio.js';
+import { TECH_STACK } from '../../data/portfolio.js';
 import { Icon } from './Icons.jsx';
 
 export default function TechStack3D() {

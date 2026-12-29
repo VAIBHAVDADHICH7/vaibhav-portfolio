@@ -1,0 +1,14 @@
+# Robots.txt for Vaibhav Dadhich Portfolio
+# https://vaibhavdadhich.me/
+
+User-agent: *
+Allow: /
+
+# Sitemap
+Sitemap: https://vaibhavdadhich.me/sitemap.xml
+
+# Crawl-delay (optional, for politeness)
+Crawl-delay: 1
+
+# Host directive
+Host: https://vaibhavdadhich.me

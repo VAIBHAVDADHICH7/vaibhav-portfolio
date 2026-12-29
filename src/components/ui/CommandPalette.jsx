@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { ME, PROJECTS } from '../data/portfolio.js';
+import { ME, PROJECTS } from '../../data/portfolio.js';
 import { Icon } from './Icons.jsx';
 
 export default function CommandPalette({

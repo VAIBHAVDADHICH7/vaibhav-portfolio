@@ -1,10 +1,10 @@
 {
-    "configurations": [
-        {
-            "type": "msedge",
-            "name": "http://127.0.0.1:3000/index.html",
-            "request": "launch",
-            "url": "http://127.0.0.1:3000/index.html"
-        }
-    ]
+  "configurations": [
+    {
+      "type": "msedge",
+      "name": "Preview Local Astro Dev (4321)",
+      "request": "launch",
+      "url": "http://localhost:4321/"
+    }
+  ]
 }

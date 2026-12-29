@@ -1,10 +1,10 @@
 import React, { lazy, useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion, useScroll, useSpring } from 'framer-motion';
-import { ME } from '../data/portfolio.js';
-import { Icon } from './Icons.jsx';
-import CanvasWrapper from './three/CanvasWrapper.jsx';
+import { ME } from '../../data/portfolio.js';
+import { Icon } from '../ui/Icons.jsx';
+import CanvasWrapper from '../three/CanvasWrapper.jsx';
 
-const NavCoreScene = lazy(() => import('./three/NavCoreScene.jsx'));
+const NavCoreScene = lazy(() => import('../three/NavCoreScene.jsx'));
 
 const SECTION_META = [
   { id: 'about', code: '00', label: 'ABOUT' },
